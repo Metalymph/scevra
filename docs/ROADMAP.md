@@ -43,7 +43,7 @@ Status: Planned.
 
 Deliverables:
 
-- Formal JSON specification v0.
+- Formal Scevra Contract JSON v0.
 - Strongly typed Specification Tree.
 - Strict JSON deserialization.
 - Initial value types: String, Bool and U64.
@@ -52,6 +52,10 @@ Deliverables:
 - Valid and invalid specification fixtures.
 - Specification inspection example.
 - Explicit contract structure designed to support dependency analysis and future independent compilation sections.
+- Unified check construct.
+- Typed literal, ref and inout argument representations.
+- Public typed and Serde-compatible Specification Tree API.
+- Strict rejection of unsupported features.
 
 Acceptance criteria:
 
@@ -81,6 +85,12 @@ Deliverables:
 - Direct Specification Tree to SIR lowering.
 - Independent SIR verification.
 - JSON SIR serialization.
+- Mutable slot inference.
+- Shared and exclusive access verification.
+- RAW, WAR and WAW dependency analysis.
+- Capability requirement analysis.
+- SIR target compatibility metadata.
+- Public Contract Graph and SIR Graph introspection APIs.
 
 Acceptance criteria:
 
@@ -120,6 +130,12 @@ Deliverables:
 - End-to-end execution tests.
 - Initial performance measurements.
 - Initial embedded compilation target checks.
+- Shared and exclusive runtime slot access.
+- Allocation reuse where possible.
+- Independent access and capability verification.
+- Host-controlled permission enforcement.
+- Public typed execution result API.
+- Resource-bounded Result Graph and execution provenance.
 
 Acceptance criteria:
 
@@ -155,6 +171,11 @@ Deliverables:
 - Host-controlled system operation delegation.
 - Global resource accounting.
 - Minimal standard library CLI argument parsing.
+- Granular environmental permission policies.
+- Explicitly authorized opaque exec primitive.
+- Bounded external process output and failure reporting.
+- Host isolation and permission enforcement for external processes.
+- CLI inspection and selective graph queries.
 
 Acceptance criteria:
 
@@ -187,6 +208,10 @@ Deliverables:
 - Host-controlled capabilities and resource policies.
 - Connection and request limits.
 - Remote compilation and execution.
+- Per-client permission and resource policies.
+- Remote execution isolation.
+- Deny-by-default external process execution.
+- Remote introspection API.
 
 Acceptance criteria:
 
@@ -215,6 +240,10 @@ Deliverables:
 - Structured pagination proposals.
 - Host-controlled approval or rejection.
 - Phase dependency and intermediate result validation.
+- Parallelization analysis based on dependencies, access modes and effects.
+- Contract-controlled parallelism disabling.
+- Conservative scheduling barriers for opaque operations.
+- Resource analysis and pagination graph introspection.
 
 Acceptance criteria:
 
@@ -250,6 +279,57 @@ Acceptance criteria:
 - Candidate solutions are independently verifiable.
 - Search exhaustion produces structured failure.
 - No neural model is required.
+
+## Milestone H — Runtime Portability
+
+Status: Planned.
+
+Deliverables:
+
+- Native and WebAssembly runtime dispatch.
+- Portable SIR compatibility metadata.
+- Browser-compatible WebAssembly runtime.
+- WASI-compatible runtime.
+- Target-specific host capability adapters.
+- Cross-target semantic equivalence tests.
+- WebAssembly introspection APIs.
+
+Acceptance criteria:
+
+- Runtime implementations share the same deterministic execution core.
+- Portable SIR executes across compatible targets.
+- Target compatibility metadata is independently verified.
+- Unsupported capabilities are explicitly rejected.
+- Native, WebAssembly and embedded execution preserve equivalent semantic behavior under equivalent supported conditions.
+- WebAssembly dependencies remain outside the minimal runtime core.
+
+## Milestone I — Distribution & Ecosystem
+
+Status: Planned.
+
+Deliverables:
+
+- GitHub Releases.
+- Cargo and crates.io distribution.
+- Homebrew distribution.
+- APT distribution.
+- Pacman and AUR distribution.
+- WinGet distribution.
+- GitHub CLI extension.
+- GitHub Actions integration.
+- MCP server integration.
+- WebAssembly package and browser SDK.
+- Rust library embedding documentation.
+
+Acceptance criteria:
+
+- Distribution packages use reproducible release artifacts.
+- Integrations preserve compiler and runtime verification.
+- MCP and remote interfaces enforce host-controlled permissions.
+- Optional integrations do not introduce mandatory dependencies into the core.
+- Documentation accurately describes implemented capabilities and limitations.
+
+Milestones H and I may progress independently after their core dependencies are stable.
 
 ## Long-term Objectives
 

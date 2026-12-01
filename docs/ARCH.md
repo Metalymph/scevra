@@ -99,9 +99,8 @@ Specifications describe:
 - Version and task identity.
 - Typed inputs.
 - Resource requirements and limits.
-- Preconditions.
 - Ordered operations and their arguments.
-- Postconditions.
+- Explicit checks within the operation sequence.
 - Declared outputs.
 
 Specifications must explicitly reference supported primitives.
@@ -193,7 +192,7 @@ The compiler and runtime must reject operations requiring unavailable capabiliti
 
 Observable effects must be explicit.
 
-Arbitrary shell execution is outside the initial supported execution model.
+Opaque external execution is planned through an explicitly authorized exec primitive and remains outside the initial pure runtime.
 
 ## 12. Static Analysis and Task Pagination
 
@@ -344,7 +343,7 @@ Scoped filesystem operations are introduced in Milestone D.
 
 Additional system operations require explicit architectural approval.
 
-Arbitrary shell execution is outside the initial supported execution model.
+Opaque external execution is planned through an explicitly authorized exec primitive and remains outside the initial pure runtime.
 
 ## 20. Resource Setup
 
@@ -445,5 +444,144 @@ Dependencies must justify their computational, architectural and maintenance cos
 Architectural minimalism must not compromise correctness, safety, semantic determinism, verifiability or portability.
 
 Optimization-specific dependencies must be justified by reproducible benchmarks.
+
+Small by design. Precise by definition.
+
+## 23. Scevra Contract Design
+
+- Scevra Contract is the declarative JSON compiler input.
+- Every supported structure maps directly to typed Rust deserialization.
+- Reject unknown fields and unsupported features.
+- No user-defined functions, recursion, arbitrary expressions, explicit loops or branching.
+- No implicit type conversions or dynamic evaluation.
+- Use check as the single verification construct.
+- Check position determines its role before, between or after operations.
+- Checks use registered pure boolean predicates.
+- Failed checks terminate execution with structured failure context.
+- No requires, ensures or skip_if constructs.
+- Compose registered, typed and versioned primitives.
+- Bounded loops and controlled branching may exist inside primitives or future compiler-generated SIR.
+- The initial SIR instruction set remains CALL, ASSERT and EMIT.
+
+## 24. Value Access Model
+
+- Arguments support literal, ref and inout.
+- Values are immutable by default.
+- ref provides shared immutable borrowing without unnecessary copies.
+- Multiple shared references are permitted.
+- inout provides exclusive mutable borrowing.
+- Infer mutable slots from inout usage.
+- Primitive signatures declare permitted access modes.
+- Shared and exclusive accesses to the same slot must not overlap.
+- References must not escape primitive invocations.
+- Steps cannot mutate other step definitions or identities.
+- SIR uses typed slot identifiers, never memory pointers.
+- Analyze RAW, WAR and WAW dependencies.
+- Independently verify access compatibility at runtime.
+- Prefer owned values, Rust references and allocation reuse.
+- Use Arc only when shared ownership across threads is necessary and supported.
+- Mutability alone does not require Arc, locks or atomic reference counting.
+- Execution instances must not implicitly share mutable state.
+- Report known partial mutations after failure.
+
+## 25. Permission System
+
+Environmental capabilities are denied by default.
+
+Planned permissions:
+
+- allow_fs: filesystem access.
+- allow_net: network access.
+- allow_io: shorthand for filesystem and network access.
+- allow_exec: external process and script execution.
+- allow_env: environment variable access.
+- allow_clock: system clock access.
+- allow_random: external randomness.
+
+Permissions support granular restrictions where applicable.
+Contracts declare requirements but cannot grant themselves privileges.
+The host authorizes effective permissions.
+Compiler and runtime independently validate capability requirements.
+Reject unsupported or unenforceable restrictions.
+Pure primitives require no environmental permissions.
+Remote clients operate under host-controlled permission and resource policies.
+
+## 26. Opaque External Execution
+
+- Introduce a planned versioned exec primitive.
+- Require explicit host authorization for external programs and scripts.
+- Compilation and execution authorization are independent.
+- External code remains opaque to the compiler.
+- Structural validation, SIR verification and supported resource enforcement remain mandatory.
+- Opaque execution does not inherit deterministic guarantees from pure primitives.
+- Capture exit status, bounded stdout and stderr, termination information and relevant failures.
+- Exit status zero does not establish semantic correctness.
+- Native checks may verify observable outcomes.
+- Opaque operations are conservative dependency and parallelization barriers.
+- Never claim process isolation or restrictions unless actually enforced.
+- Reject execution when required isolation cannot be provided.
+- Non-isolated execution requires separate explicit authorization and is disabled by default.
+- External execution remains outside the minimal embedded runtime.
+
+## 27. Runtime Portability and Dispatch
+
+Maintain one shared deterministic no_std + alloc runtime core.
+
+Planned execution environments:
+
+- Native: Linux, macOS and Windows.
+- WebAssembly: browser and WASI hosts.
+- Embedded: constrained environments.
+
+The compiler emits SIR metadata describing target compatibility, required capabilities, resource requirements and opaque operations.
+
+Prefer portable SIR where possible.
+Dispatch only to compatible, authorized execution environments.
+Independently verify metadata against SIR instructions and primitive contracts.
+Reject unsupported target capabilities.
+Compile the shared Rust runtime to Wasm.
+Direct SIR-to-Wasm code generation is not initially required.
+Distinguish browser, WASI and native host capabilities.
+
+## 28. Parallelism Policy
+
+- Derive parallelization opportunities from verified dependencies, value accesses, effects and host policies.
+- Contracts may explicitly disable parallelism through resource requirements.
+- Contracts cannot force parallelism or exceed host limits.
+- Disabling contract parallelism does not disable unrelated execution instances.
+- Preserve sequential instruction execution in the initial runtime.
+- Distinguish parallel compilation, future intra-task parallelism and inter-task concurrency.
+
+## 29. Core Public API and Graph Introspection
+
+The compiler and runtime expose strongly typed public Rust APIs.
+
+Supported representations must include:
+
+- Serde-compatible Scevra Contract structures.
+- Typed Specification Tree.
+- Contract dependency and access graph.
+- Typed SIR and SIR graph.
+- Typed execution results.
+- Result graph and execution provenance.
+- Structured failure context.
+
+Public APIs expose parsing, validation, analysis, compilation, verification, execution, primitive discovery and introspection.
+
+Graph nodes and relationships must have stable, explicit identities.
+
+Graphs represent dependencies, value accesses, effects, verification results and relevant execution state.
+
+Represent successive logical value versions without requiring physical copies.
+
+Introspection must support selective queries and bounded serialization.
+
+Graph materialization and provenance collection must be configurable and resource-bounded.
+
+Do not require full graph materialization for ordinary embedded execution.
+
+Keep serialization independent of the minimal runtime core.
+
+CLI, remote, MCP and WebAssembly integrations consume the public core APIs without bypassing verification or permission policies.
 
 Small by design. Precise by definition.

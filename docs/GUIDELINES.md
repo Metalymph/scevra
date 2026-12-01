@@ -99,7 +99,7 @@ Features must justify their architectural and computational costs.
 - Reject unauthorized resource access.
 - Reject unsupported or unenforceable constraints.
 - Make resource consumption and observable effects explicit.
-- Do not introduce unrestricted shell execution.
+- Do not introduce unrestricted or implicitly authorized shell execution.
 
 ## 9. Testing
 
@@ -323,4 +323,21 @@ Dependencies and abstractions must justify their computational and maintenance c
 Architectural minimalism must preserve correctness, safety, semantic determinism, portability and multicore capability.
 
 Small by design. Precise by definition.
+
+## 23. Contract, Permissions and Value Access
+
+- Keep Scevra Contract declarative and strictly typed.
+- Use check as the single verification construct.
+- Prefer immutable shared borrowing and exclusive mutable borrowing.
+- Infer mutable slots from inout usage.
+- Do not introduce unnecessary Arc, locks or value copies.
+- Deny environmental capabilities by default.
+- Never allow contracts to grant themselves privileges.
+- Never bypass structural or runtime verification for opaque operations.
+- Never claim deterministic guarantees for unverified external processes.
+- Keep native, WebAssembly and embedded adapters outside the minimal runtime core.
+- Expose typed public APIs and resource-bounded graph introspection.
+- Keep graph materialization and provenance configurable.
+- Preserve stable identities and deterministic graph ordering.
+- Prevent unauthorized data exposure through introspection.
 

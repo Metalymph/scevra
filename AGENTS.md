@@ -57,6 +57,16 @@ All implementation decisions must preserve these principles.
 - Use Serde and Serde JSON where required.
 - Prefer standard library CLI argument parsing.
 - Preserve separation between typed SIR, serialization, execution and transport.
+- Scevra Contract is declarative and strictly typed.
+- No user-defined functions, explicit loops or explicit branching in contracts.
+- Use check as the unified verification construct.
+- Support literal, ref and inout access modes.
+- Infer mutable slots and verify exclusive access.
+- Deny environmental capabilities by default.
+- External execution requires explicit host authorization.
+- Preserve portable SIR and shared native, Wasm and embedded runtime semantics.
+- Expose typed and documented public core APIs.
+- Keep graph introspection selective and resource-bounded.
 
 ## Task Execution Rules
 

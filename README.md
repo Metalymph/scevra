@@ -52,10 +52,28 @@ Scevra is implemented in Rust.
 - **Native:** direct local execution with minimal overhead.
 - **Concurrent:** bounded multicore execution through isolated runtime instances.
 - **Remote:** optional transport and execution service.
+- **WebAssembly:** portable SIR execution in browser and WASI environments.
 
 The compiler and runtime will expose host-configurable resource policies.
 
 All profiles aim to preserve equivalent semantic behavior.
+
+## Planned Core API
+
+Typed Rust and Serde-compatible structures, Contract and SIR graphs,
+execution result graphs and resource-bounded introspection.
+
+Environmental capabilities are denied by default.
+External programs require explicit host authorization.
+
+## Planned Ecosystem
+
+- MCP integration.
+- GitHub CLI extension and GitHub Actions.
+- Homebrew, APT, Pacman/AUR and WinGet.
+- Cargo and crates.io.
+- WebAssembly packages and browser SDK.
+- Rust library embedding.
 
 ## Project Status
 

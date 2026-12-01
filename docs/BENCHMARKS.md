@@ -202,3 +202,53 @@ Benchmark claims must be supported by accessible workload definitions and measur
 Unmeasured results must never be presented as established facts.
 
 Small by design. Precise by definition.
+
+## Deterministic Task Execution Baselines
+
+Compare equivalent task outcomes across:
+
+- Local neural execution.
+- Remote neural execution.
+- Conventional deterministic scripts.
+- Scevra Contract compilation and SIR execution.
+
+Measure:
+
+- Task completion rate.
+- First-pass success rate.
+- Constraint compliance rate.
+- Operation omission rate.
+- Unintended modification rate.
+- False success rate.
+- Retry and iteration count.
+- Human intervention count.
+- Peak resident memory.
+- CPU time.
+- End-to-end latency.
+- Token consumption, where applicable.
+- Energy consumption, where measurable.
+
+Separate task specification authoring, compilation,
+execution and verification costs.
+
+Use identical initial inputs, acceptance criteria and
+observable output requirements.
+
+Verify actual results independently of executor reports.
+
+Record hardware, software versions, execution policies,
+timeouts and resource limits.
+
+### Document Transformation Workload
+
+Include reproducible Markdown transformation tasks covering:
+
+- Single-file and multi-file modifications.
+- Section insertion and replacement.
+- Preservation of unrelated content.
+- Duplicate prevention.
+- Idempotent execution.
+- Explicit invariant verification.
+
+Informal observations are not validated benchmark results.
+Publish comparisons only after controlled, reproducible tests.
