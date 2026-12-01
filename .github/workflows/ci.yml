@@ -2,28 +2,26 @@ name: CI
 
 on:
   push:
-    branches:
-      - main
+    branches: [main]
   pull_request:
-    branches:
-      - main
+    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ${{ github_ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-defaults:
-  run:
-    env:
-      CARGO_TERM_COLOR: always
+env:
+  CARGO_TERM_COLOR: always
 
 jobs:
   ci:
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 15
+
     strategy:
       fail-fast: false
       matrix:
@@ -32,30 +30,28 @@ jobs:
           - macos-15
           - windows-latest
 
-    runs-on: ${{ matrix.os }}
-
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Setup Rust
-        uses: actions-rust-lang/setup-rust-toolchain@v2
-        with:
-          toolchain: ${{FromFile:rust-toolchain.toml}}
+        run: rustup show
 
-      - name: Run fmt check
+      - name: Format
         run: cargo fmt --all -- --check
 
-      - name: Run check
+      - name: Check
         run: cargo check --workspace --all-targets --locked
 
-      - name: Run clippy
+      - name: Clippy
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
 
-      - name: Run tests
+      - name: Test
         run: cargo test --workspace --locked
 
-      - name: Build documentation
+      - name: Documentation
         env:
           RUSTDOCFLAGS: "-D warnings"
         run: cargo doc --workspace --no-deps --locked
