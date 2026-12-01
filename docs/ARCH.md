@@ -279,81 +279,171 @@ Scevra must remain small by design and precise by definition.
 
 ## 17. Execution Instances
 
-Each compiled task produces an isolated execution instance with its own:
+Each runtime execution instance owns its mutable execution state:
 
-- Value slot registry
-- Primitive dispatch table
-- Resource budget tracker
-- Output buffer
+- Typed value slots.
+- Resource budget accounting.
+- Output buffers.
+- Execution progress and failure context.
 
-Execution instances are independent and do not share state across instances.
+Immutable SIR and primitive contracts may be shared.
 
-Instance isolation guarantees deterministic behavior and predictable resource accounting.
+Instructions execute sequentially within each instance.
 
-Instance lifecycle is managed through explicit start and termination signals.
+Native hosts may execute multiple isolated instances concurrently using bounded standard library worker threads and queues.
+
+Concurrent execution must preserve semantic determinism, enforce task-local and global resource budgets, and coordinate or reject conflicting observable effects.
+
+Instance isolation alone does not guarantee semantic determinism when external effects are involved.
+
+Single-task execution must not require unnecessary worker threads.
 
 ## 18. Parallel Compilation
 
-The compiler phase is single-threaded and deterministic.
+The compiler is synchronous and independent of asynchronous runtimes.
 
-Multiple compilation passes may run sequentially within a single compilation unit.
+The initial compiler uses a sequential compilation path.
 
-Parallel compilation is not required for the initial implementation.
+Future compiler versions may compile independent contract sections concurrently.
 
-Compilation results are deterministic regardless of pass ordering.
+- Independence must be explicitly declared and verified or statically established.
+- Parallel compilation must use bounded worker concurrency.
+- Prefer scoped standard library threads.
+- Prefer borrowing and immutable shared data over unnecessary shared ownership.
+- Merge compilation results and semantic diagnostics in deterministic order.
+- Enforce host-configured compilation resource budgets.
+- Preserve an efficient sequential path for small contracts.
+
+Sequential and parallel compilation must produce equivalent SIR and semantic diagnostics under equivalent inputs and policies.
+
+Parallel compilation must be justified by reproducible benchmarks.
+
+Parallel compilation, concurrent runtime execution and task pagination are distinct mechanisms.
 
 ## 19. System Operation Delegation
 
-The runtime delegates system-level operations through explicit host interfaces:
+The deterministic runtime core must remain independent of operating system services.
 
-- File system access via dedicated file primitive
-- Process spawning via dedicated process primitive
-- Network operations via dedicated network primitive
-- Signal handling via dedicated signal primitive
+Host-specific operations must be delegated through explicit, capability-controlled interfaces.
 
-No direct OS access is permitted from the runtime.
+- The host defines available capabilities and their restrictions.
+- Task specifications cannot grant themselves additional privileges.
+- Primitive contracts declare required capabilities and observable effects.
+- Delegated operations remain subject to effective resource budgets.
+- Unauthorized or unsupported operations produce structured failures.
+- Relevant external state and environmental dependencies must be explicit.
+- Delegation failures must preserve relevant diagnostic context.
 
-All system operations must be explicitly declared in the task specification.
+Pure primitive execution must not require system operation delegation.
+
+Native, embedded and remote hosts may expose different supported capability sets.
+
+The initial runtime must not require filesystem access, networking, process spawning or system clocks.
+
+Scoped filesystem operations are introduced in Milestone D.
+
+Additional system operations require explicit architectural approval.
+
+Arbitrary shell execution is outside the initial supported execution model.
 
 ## 20. Resource Setup
 
-Resource budgets are established at execution start:
+Both the compiler and runtime must expose explicit, host-configurable resource policies.
 
-- CPU time limit from host policy
-- Memory limit from host policy
-- Primitive call limits from task specification
-- Output size limits from task specification
+Resource configuration distinguishes:
 
-Resource tracking occurs per execution instance.
+- Host resource setup.
+- Contract-declared resource requirements.
+- Effective compilation and execution budgets.
 
-Resource exhaustion triggers explicit failure with diagnostic information.
+Contract requirements must never expand host-authorized resources.
+
+Supported resource dimensions may include:
+
+- Compilation and execution work.
+- Accounted memory consumption.
+- Primitive invocation counts.
+- Input and output sizes.
+- Diagnostic generation.
+- Worker concurrency.
+
+Resource limits must be validated before expensive processing whenever possible and enforced dynamically when necessary.
+
+Native concurrent execution must account for both task-local and global resource consumption.
+
+Logical memory accounting must not be presented as a guarantee of process-level resident memory.
+
+Unsupported or unenforceable resource constraints must produce structured failures.
+
+Embedded configurations may expose a restricted set of enforceable resource limits.
+
+Resource exhaustion must produce bounded, structured diagnostics consistent with Failure Exhaustive Context.
+
+Resource accounting must remain lightweight, predictable and independent of mandatory operating system services.
 
 ## 21. Embedded SIR Runtime
 
-The SIR runtime is embedded directly in the compiled artifact.
+Embedded execution is a first-class architectural requirement.
 
-No external runtime dependencies are required.
+The minimal deterministic runtime must support no_std + alloc.
 
-The runtime provides:
+The following components must remain compatible with the embedded execution configuration:
 
-- Value slot management
-- Primitive dispatch
-- Resource tracking
-- Output buffering
-- Failure reporting
+- Typed SIR representation.
+- Independent SIR verification.
+- Sequential execution engine.
+- Pure native primitives.
+- Resource accounting.
+- Structured execution results and diagnostics.
 
-The runtime is synchronous and sequential per instance.
+The embedded runtime accepts typed SIR without requiring JSON decoding.
+
+All executable SIR must undergo independent validation regardless of its origin or representation.
+
+The runtime core must not require:
+
+- The compiler.
+- Filesystem access.
+- Networking.
+- System clocks.
+- Threads.
+- Asynchronous runtimes.
+
+Host-specific operations must be delegated through explicit capability-controlled interfaces.
+
+Embedded hosts may provide restricted primitive catalogs and resource policies.
+
+Compilation, serialization, transport and concurrent orchestration remain outside the minimal embedded runtime.
+
+Native and embedded execution must preserve equivalent semantic behavior under equivalent inputs, capabilities and effective resource policies.
+
+Embedded compatibility must be verified using actual no_std compilation targets.
+
+Allocation-free execution is not an initial requirement and must not be claimed without implementation and verification.
 
 ## 22. Minimal Dependency Policy
 
-Scevra uses only stable Rust with edition 2024.
+Scevra uses stable Rust and edition 2024.
 
-No external crates are required for the core compiler and runtime.
+Dependencies must justify their computational, architectural and maintenance costs.
 
-The standard library provides all necessary functionality.
+- Prefer core, alloc and std before introducing external dependencies.
+- Use Serde and Serde JSON where typed JSON serialization is required.
+- Enable only necessary dependency features.
+- Keep serialization independent of the minimal deterministic execution core.
+- Preserve no_std + alloc compatibility for typed SIR, verification, execution and pure primitives.
+- Prefer standard library threads and synchronization for native concurrency.
+- Prefer std::env::args_os for initial CLI argument parsing.
+- Do not require Tokio, Rayon or asynchronous runtimes in the local toolchain.
+- Evaluate asynchronous dependencies only for demonstrated requirements.
+- Keep remote transport dependencies isolated from the compiler and runtime.
+- Use established HTTP and TLS implementations or infrastructure.
+- Avoid unnecessary crate boundaries, abstraction layers and dynamic dispatch.
+- Evaluate direct and transitive dependency costs and license compatibility.
+- Introduce new dependencies only with explicit approval.
 
-Dependencies are introduced only through explicit milestones.
+Architectural minimalism must not compromise correctness, safety, semantic determinism, verifiability or portability.
 
-No no_std workarounds are required for the initial implementation.
+Optimization-specific dependencies must be justified by reproducible benchmarks.
 
----
+Small by design. Precise by definition.

@@ -48,8 +48,8 @@ Benchmarks should measure relevant dimensions independently:
 - Cold process startup latency.
 - Specification parsing time.
 - Semantic verification time.
-- Task IR compilation time.
-- IR verification time.
+- SIR compilation time.
+- SIR verification time.
 - Primitive execution time.
 - Runtime dispatch overhead.
 - End-to-end task latency.
@@ -70,11 +70,11 @@ Measure individual native primitives without compiler or runtime overhead.
 
 ### Compilation Benchmarks
 
-Measure specification parsing, verification, analysis and IR generation.
+Measure specification parsing, verification, analysis and SIR generation.
 
 ### Runtime Benchmarks
 
-Measure execution of previously compiled and validated Task IR.
+Measure execution of previously compiled and validated SIR.
 
 ### End-to-end Benchmarks
 
@@ -107,7 +107,7 @@ The initial workload catalog will include:
 - Integer equality.
 - Composed text and integer operations.
 - Invalid specifications.
-- Invalid executable IR.
+- Invalid executable SIR.
 - Primitive failure conditions.
 - Resource exhaustion scenarios.
 

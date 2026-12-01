@@ -44,15 +44,19 @@ All implementation decisions must preserve these principles.
 
 ## Execution Architecture
 
-The execution model follows a synchronous, deterministic pipeline:
-
-- Task specifications are parsed into a structured specification tree.
-- The compiler transforms specifications into SIR (Scevra Intermediate Representation).
-- The verifier validates structural and semantic correctness.
-- The runtime executes SIR using typed primitives with explicit resource bounds.
-- Results are serialized back to JSON for transport and verification.
-
-All execution respects host-controlled resource limits and preserves deterministic semantics.
+- Synchronous, resource-configurable compiler.
+- Optional bounded parallel compilation using standard library threads.
+- Deterministic, sequential execution per runtime instance.
+- Bounded multicore execution through isolated instances.
+- Embedded runtime compatibility with no_std + alloc.
+- Host-configurable compiler and runtime Resource Setup.
+- Explicit host-controlled system operation delegation.
+- Independent SIR verification before execution.
+- No mandatory Tokio, Rayon or asynchronous runtime.
+- Prefer core, alloc and std before external dependencies.
+- Use Serde and Serde JSON where required.
+- Prefer standard library CLI argument parsing.
+- Preserve separation between typed SIR, serialization, execution and transport.
 
 ## Task Execution Rules
 
@@ -87,10 +91,3 @@ Report concisely:
 Small by design. Precise by definition.
 
 ---
-
-Constraints:
-- Create only `AGENTS.md`.
-- Preserve the supplied content exactly.
-- Do not modify existing files.
-- Do not add dependencies.
-- Do not commit or push.
