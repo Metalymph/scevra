@@ -12,7 +12,7 @@ The public release objective is 2027.
 
 ## Milestone 0 — Project Bootstrap
 
-Status: In progress.
+Status: Completed.
 
 Deliverables:
 
@@ -22,12 +22,12 @@ Deliverables:
 - [x] AGPL-3.0-only licensing.
 - [x] Project README and branding direction.
 - [x] Architecture document.
-- [ ] Project roadmap.
-- [ ] Engineering guidelines.
-- [ ] Agent instructions.
-- [ ] Benchmark methodology.
-- [ ] Continuous integration.
-- [ ] Public Git repository.
+- [x] Project roadmap.
+- [x] Engineering guidelines.
+- [x] Agent instructions.
+- [x] Benchmark methodology.
+- [x] Continuous integration.
+- [x] Public Git repository.
 
 Acceptance criteria:
 
