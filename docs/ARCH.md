@@ -144,7 +144,7 @@ Initial instruction categories:
 
 The initial SIR does not require arbitrary control flow, loops, recursion, dynamic code generation or a general-purpose instruction set.
 
-JSON is the canonical serialized representation.
+JSON is the official serialized interchange representation.
 
 ## 9. Runtime
 
@@ -212,7 +212,7 @@ A pagination proposal must preserve:
 - Operation dependencies.
 - Capability restrictions.
 - Overall resource budgets.
-- Preconditions and postconditions.
+- Ordered checks and their dependencies.
 - Observable effect consistency.
 
 Pagination must not be used to bypass execution limits.
@@ -585,3 +585,84 @@ Keep serialization independent of the minimal runtime core.
 CLI, remote, MCP and WebAssembly integrations consume the public core APIs without bypassing verification or permission policies.
 
 Small by design. Precise by definition.
+
+## 30. Formal Specification and Numeric Profiles
+
+SPEC.md defines the normative Scevra Contract v0.
+
+Contract value types include Bool, String, Int, UInt,
+Float and homogeneous fixed-length arrays.
+
+Null, arbitrary object values and user-defined types
+are excluded by design.
+
+The compiler resolves abstract numeric types according
+to the selected target profile.
+
+SIR records concrete numeric representations.
+
+Numeric operations use defined checked semantics.
+Overflow, underflow and invalid numeric operations
+must produce structured failures.
+
+Preserve literal precision before target resolution.
+
+Arrays retain their element type and length during
+exclusive inout mutations.
+
+## 31. Scevra Execution Engine
+
+The Scevra Execution Engine (SEE) provides two modes.
+
+### SEE Lite
+
+- Default execution mode.
+- Minimal preparation and direct typed-slot dispatch.
+- Optimized for startup, footprint and embedded execution.
+
+### SEE Prepared
+
+- Optional execution mode enabled through --prepared
+  or equivalent host configuration.
+- Prepared instruction tape and pre-resolved primitives.
+- Reusable immutable plans.
+- Isolated execution state and bounded scratch memory.
+
+Both modes share the same verification, primitive,
+permission and resource enforcement semantics.
+
+Every execution applies its effective host policies.
+
+Equivalent supported executions preserve equivalent
+results and observable effect ordering.
+
+Prepared execution may be excluded at build time.
+
+Neither mode requires a general-purpose operand stack,
+JIT, garbage collector or external asynchronous runtime.
+
+The shared execution core remains Rust no_std + alloc.
+
+## 32. Document Formats and Serialization Boundaries
+
+The official document formats are:
+
+- task.json: Scevra Contract.
+- task.sir.json: compiled SIR.
+- task.sout.json: Scevra Output.
+
+Each document contains an explicit format discriminator,
+version and identity.
+
+Serde and serde_json are the reference JSON codec.
+
+The SEE core is independent of serialization.
+
+Embedded integrations can consume typed SIR and produce
+typed SOUT without linking Serde or a JSON codec.
+
+The remote execution server accepts SIR JSON and returns
+SOUT JSON without requiring the compiler.
+
+Alternative JSON codecs require reproducible performance
+and semantic-equivalence benchmarks.

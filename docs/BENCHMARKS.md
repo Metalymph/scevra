@@ -252,3 +252,41 @@ Include reproducible Markdown transformation tasks covering:
 
 Informal observations are not validated benchmark results.
 Publish comparisons only after controlled, reproducible tests.
+
+## SEE Execution Modes and Serialization
+
+Compare SEE Lite and SEE Prepared using equivalent
+SIR, primitive versions, inputs and target profiles.
+
+Measure:
+
+- Cold startup latency.
+- SIR verification latency.
+- Execution preparation time.
+- Single execution latency.
+- Repeated execution throughput.
+- Peak resident memory.
+- Scratch memory consumption.
+- Binary size.
+- Prepared plan memory consumption.
+- Semantic equivalence.
+
+Measure JSON processing independently:
+
+- Contract parsing latency.
+- SIR deserialization latency.
+- SOUT serialization latency.
+- Codec allocation overhead.
+- Numeric round-trip accuracy.
+- Codec semantic equivalence.
+
+Compare JSON-enabled and JSON-free embedded builds.
+
+Record numeric profiles, compiler versions, target
+architectures, enabled features and resource policies.
+
+Alternative codecs must preserve identical validation
+and numeric semantics.
+
+Do not claim performance improvements without
+reproducible measurements.

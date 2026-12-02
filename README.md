@@ -46,6 +46,26 @@ Task Result (JSON)
 
 Scevra is implemented in Rust.
 
+The planned execution pipeline is:
+
+    task.json
+        -> Scevra Compiler
+        -> task.sir.json
+        -> Scevra Execution Engine
+        -> task.sout.json
+
+SEE Lite is the default execution mode.
+
+SEE Prepared is an optional reusable execution mode.
+
+The shared execution core targets native, WebAssembly
+and embedded environments using Rust no_std + alloc.
+
+JSON remains the official interchange format, while
+embedded applications may use typed Rust APIs directly.
+
+See [SPEC.md](docs/SPEC.md) for the formal specification.
+
 ## Planned Execution Profiles
 
 - **Embedded:** no_std + alloc SIR runtime for constrained environments.

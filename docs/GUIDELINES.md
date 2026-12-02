@@ -35,7 +35,7 @@ Features must justify their architectural and computational costs.
 - Do not introduce dependencies for hypothetical future requirements.
 - Use Serde and Serde JSON where typed JSON serialization is required.
 - Enable only necessary dependency features.
-- Keep serialization dependencies separate from the deterministic execution core where practical.
+- Keep serialization dependencies independent of the minimal execution core.
 - Prefer standard library threads and synchronization for native concurrency.
 - Do not require Tokio in the compiler, runtime core or local CLI.
 - Evaluate asynchronous runtimes only for demonstrated requirements.
@@ -201,7 +201,7 @@ Task partitioning is a controlled transformation of a formal task specification 
 - Partitioning decisions must be deterministic and explainable.
 - Dependencies between phases must be explicit.
 - Intermediate results must be typed and verifiable.
-- Preconditions, postconditions and observable effects must remain consistent.
+- Ordered checks and observable effects must remain consistent.
 - Partitioning must not bypass resource or capability restrictions.
 - The initial pagination policy supports a maximum of three execution phases.
 - The host must control approval or rejection of pagination proposals.
@@ -305,7 +305,7 @@ Dependencies and abstractions must justify their computational and maintenance c
 - Prefer Rust core, alloc and std before introducing external dependencies.
 - Use Serde and Serde JSON where typed JSON serialization is required.
 - Enable only necessary dependency features.
-- Keep serialization dependencies separate from the deterministic execution core where practical.
+- Keep serialization dependencies independent of the minimal execution core.
 - Prefer standard library threads and synchronization for native concurrency.
 - Do not require Tokio in the compiler, runtime core or local CLI.
 - Evaluate asynchronous runtimes only for demonstrated requirements.
@@ -341,3 +341,18 @@ Small by design. Precise by definition.
 - Preserve stable identities and deterministic graph ordering.
 - Prevent unauthorized data exposure through introspection.
 
+## 24. Numeric Safety and Execution Modes
+
+- Follow the normative specification in SPEC.md.
+- Preserve numeric precision before target resolution.
+- Reject invalid arithmetic and unrepresentable values.
+- Preserve equivalent numeric semantics in debug and release builds.
+- Never silently resize arrays through inout.
+- Keep SEE Lite as the default execution mode.
+- Keep SEE Prepared optional and reusable.
+- Preserve semantic equivalence between execution modes.
+- Enforce host permissions and budgets per execution.
+- Keep JSON codecs outside the minimal embedded core.
+- Do not require external asynchronous runtimes in SEE.
+- Justify alternative codecs and execution optimizations
+  through reproducible benchmarks.

@@ -16,6 +16,8 @@ No neural inference, model weights, GPU requirements or mandatory background pro
 
 Read the relevant sections before implementing changes.
 
+- `docs/SPEC.md`: normative Scevra Contract v0 specification.
+
 ## Core Engineering Pillars
 
 1. **Resource Limits:** explicit, measurable and host-controlled computational budgets.
@@ -67,6 +69,16 @@ All implementation decisions must preserve these principles.
 - Preserve portable SIR and shared native, Wasm and embedded runtime semantics.
 - Expose typed and documented public core APIs.
 - Keep graph introspection selective and resource-bounded.
+
+- Preserve target-aware numeric types and checked arithmetic.
+- Preserve homogeneous fixed-length array semantics.
+- Use SEE Lite as the default execution mode.
+- Keep SEE Prepared optional.
+- Preserve semantic equivalence between execution modes.
+- Keep the SEE core independent of Serde and JSON codecs.
+- Preserve no_std + alloc compatibility.
+- Do not introduce external asynchronous runtimes into SEE.
+- Use Contract, SIR and SOUT document conventions.
 
 ## Task Execution Rules
 

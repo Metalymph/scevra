@@ -39,14 +39,14 @@ Acceptance criteria:
 
 ## Milestone A — Specification & Foundation
 
-Status: Planned.
+Status: In progress.
 
 Deliverables:
 
 - Formal Scevra Contract JSON v0.
 - Strongly typed Specification Tree.
 - Strict JSON deserialization.
-- Initial value types: String, Bool and U64.
+- Initial value types: Bool, String, Int, UInt, Float and homogeneous fixed-length arrays.
 - Literal values and explicit value references.
 - Structural validation.
 - Valid and invalid specification fixtures.
@@ -56,6 +56,10 @@ Deliverables:
 - Typed literal, ref and inout argument representations.
 - Public typed and Serde-compatible Specification Tree API.
 - Strict rejection of unsupported features.
+- Normative Scevra Contract v0 in SPEC.md.
+- Lossless numeric literal representation.
+- Typed homogeneous arrays and length validation.
+- Explicit document format identification.
 
 Acceptance criteria:
 
@@ -91,6 +95,10 @@ Deliverables:
 - Capability requirement analysis.
 - SIR target compatibility metadata.
 - Public Contract Graph and SIR Graph introspection APIs.
+- Target-aware numeric type resolution.
+- Concrete signed, unsigned and floating-point SIR types.
+- Numeric range and precision validation.
+- Fixed-length array and exclusive access verification.
 
 Acceptance criteria:
 
@@ -136,6 +144,11 @@ Deliverables:
 - Host-controlled permission enforcement.
 - Public typed execution result API.
 - Resource-bounded Result Graph and execution provenance.
+- SEE Lite as the default execution engine.
+- Checked signed, unsigned and floating-point arithmetic.
+- Typed array access and in-place mutation primitives.
+- Typed SOUT success and failure representations.
+- JSON-independent no_std + alloc execution core.
 
 Acceptance criteria:
 
@@ -176,6 +189,12 @@ Deliverables:
 - Bounded external process output and failure reporting.
 - Host isolation and permission enforcement for external processes.
 - CLI inspection and selective graph queries.
+- Optional SEE Prepared execution mode.
+- Reusable immutable execution plans.
+- CLI --prepared selection.
+- Contract, SIR and SOUT file naming conventions.
+- Reference Serde JSON codec integration.
+- Lite and Prepared semantic-equivalence tests.
 
 Acceptance criteria:
 
@@ -212,6 +231,9 @@ Deliverables:
 - Remote execution isolation.
 - Deny-by-default external process execution.
 - Remote introspection API.
+- SIR JSON requests and SOUT JSON responses.
+- Host-controlled SEE execution mode selection.
+- Resource-bounded prepared plan reuse.
 
 Acceptance criteria:
 
@@ -293,6 +315,8 @@ Deliverables:
 - Target-specific host capability adapters.
 - Cross-target semantic equivalence tests.
 - WebAssembly introspection APIs.
+- JSON-free embedded execution through typed Rust APIs.
+- Target numeric profile compatibility checks.
 
 Acceptance criteria:
 
