@@ -356,3 +356,17 @@ Small by design. Precise by definition.
 - Do not require external asynchronous runtimes in SEE.
 - Justify alternative codecs and execution optimizations
   through reproducible benchmarks.
+
+## 25. External Runtime Adapter Safety
+
+- Keep external execution language-independent.
+- Treat adapter declarations as claims, not proof.
+- Authorize adapters through host policy.
+- Never expand inherited permissions or resource budgets.
+- Apply restrictions transitively to imports and subprocesses.
+- Separate protocol messages from script output.
+- Bind analysis results to the exact executed artifact.
+- Fail closed when checked execution guarantees cannot be enforced.
+- Never silently downgrade checked execution to unchecked execution.
+- Distinguish effect verification from semantic correctness.
+- Preserve host isolation and resource enforcement in both execution modes.

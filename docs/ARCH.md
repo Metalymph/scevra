@@ -666,3 +666,92 @@ SOUT JSON without requiring the compiler.
 
 Alternative JSON codecs require reproducible performance
 and semantic-equivalence benchmarks.
+
+## 33. External Runtime Contract
+
+The `exec` primitive is language-independent and supports
+two execution modes:
+
+- Unchecked: opaque subprocess execution.
+- Checked: subprocess execution mediated by a compatible
+  runtime adapter.
+
+The optional `runtime` parameter selects a host-authorized
+execution environment, defaulting to the system shell.
+
+The optional `mode` parameter selects checked or unchecked
+execution, defaulting to unchecked.
+
+### Scevra External Runtime Contract
+
+The Scevra External Runtime Contract (SERC) defines a
+versioned, language-independent JSON protocol between
+Scevra and external runtime adapters.
+
+Its responsibilities include:
+
+- Runtime identification and capability discovery.
+- Effective permission and resource policy propagation.
+- Pre-execution analysis of required effects.
+- Binding analysis results to the executed artifact.
+- Execution, cancellation and structured results.
+- Reporting known and unknown external effect states.
+
+SERC is independent of SIR and SOUT serialization.
+External runtimes are not required to understand SIR.
+
+Protocol messages must remain separate from ordinary
+script stdout and stderr.
+
+### Authority and Enforcement
+
+Scevra and its host policy retain execution authority.
+
+Runtime adapters may restrict inherited capabilities
+but must never expand them.
+
+Permissions and resource limits must propagate
+transitively to imports and subprocesses.
+
+Authorization to launch an external runtime does not
+implicitly authorize that runtime to launch additional
+processes.
+
+Analysis and execution must both respect host-enforced
+resource budgets and isolation requirements.
+
+Adapter declarations alone do not constitute proof
+of enforcement.
+
+Checked execution must fail closed when its required
+guarantees cannot be established or enforced.
+
+Checked execution must never silently fall back to
+unchecked execution.
+
+Checked execution does not automatically imply purity,
+determinism, termination or semantic correctness.
+
+Ordered Scevra checks remain applicable to both
+execution modes.
+
+### Runtime Independence
+
+Tempra Ergal is the planned reference SERC adapter.
+
+Its effect system and runtime enforcement can translate
+Scevra policies into language-level restrictions.
+
+Tempra remains an independent external runtime.
+Neither its compiler nor its VM is a required Scevra
+dependency.
+
+Other shells and execution environments may implement
+the same adapter contract without modifying Scevra.
+
+Unchecked execution belongs to Milestone D.
+Checked execution and SERC belong to Milestone J.
+
+The final primitive signature, protocol schema and
+adapter discovery mechanism will be formalized in
+their respective milestones.

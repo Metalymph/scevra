@@ -377,4 +377,30 @@ Scevra must reject unsupported tasks rather than silently approximate their inte
 
 Small by design. Precise by definition.
 
+## Milestone J — Checked External Execution & Runtime Adapters
+
+Status: Planned.
+
+Deliverables:
+
+- Scevra External Runtime Contract (SERC).
+- Host-authorized runtime adapter registry.
+- Checked and unchecked exec modes.
+- Versioned JSON subprocess protocol.
+- Effect analysis and capability propagation.
+- Shared resource accounting and cancellation.
+- Typed inputs, outputs and structured diagnostics.
+- Runtime adapter conformance test suite.
+- Tempra Ergal reference adapter.
+
+Acceptance criteria:
+
+- Checked execution never falls back to unchecked execution.
+- Adapters cannot expand host-granted permissions.
+- Executed artifacts match analyzed artifacts.
+- Runtime failures preserve known and unknown effect states.
+- Scevra remains independent of specific scripting languages.
+
+Unchecked exec remains a Milestone D deliverable.
+
 ---
