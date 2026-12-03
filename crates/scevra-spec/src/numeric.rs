@@ -1,0 +1,262 @@
+//! Numeric values with preserved floating-point lexemes.
+
+use std::fmt;
+
+/// Error returned when parsing a floating-point literal fails.
+///
+/// Parsing validates only ASCII syntax. Numeric range validation belongs to
+/// target resolution and is deliberately not performed here.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FloatLiteralError {
+    /// The input was empty.
+    EmptyInput,
+    /// The input does not match the accepted ASCII floating-point grammar.
+    InvalidSyntax,
+    /// The input matches the integer grammar but has neither a decimal point
+    /// nor an exponent.
+    MissingDecimalOrExponent,
+}
+
+impl fmt::Display for FloatLiteralError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::EmptyInput => f.write_str("empty floating-point literal"),
+            Self::InvalidSyntax => f.write_str("invalid floating-point literal syntax"),
+            Self::MissingDecimalOrExponent => {
+                f.write_str("floating-point literal requires a decimal point or exponent")
+            }
+        }
+    }
+}
+
+impl std::error::Error for FloatLiteralError {}
+
+/// A floating-point literal represented as its exact original lexeme.
+///
+/// The lexeme is stored as a private string and is never converted to `f32`
+/// or `f64`. This keeps parsing and serialization deterministic while leaving
+/// numeric range validation to target resolution.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct FloatLiteral {
+    value: String,
+}
+
+impl FloatLiteral {
+    /// Parses and validates a floating-point literal.
+    ///
+    /// The accepted ASCII grammar is:
+    ///
+    /// ```text
+    /// -?(0|[1-9][0-9]*)(\.[0-9]+)?([eE][+-]?[0-9]+)?
+    /// ```
+    ///
+    /// The lexeme must also contain a decimal point or an exponent. The exact
+    /// input is stored unchanged, so the resulting [`FloatLiteral::as_str`]
+    /// returns the original lexeme byte for byte.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// # use scevra_spec::numeric::FloatLiteral;
+    /// let literal = FloatLiteral::parse("-3.14e+2").unwrap();
+    /// assert_eq!(literal.as_str(), "-3.14e+2");
+    ///
+    /// assert!(FloatLiteral::parse("1").is_err());
+    /// assert!(FloatLiteral::parse("+1.0").is_err());
+    /// ```
+    pub fn parse(value: &str) -> Result<Self, FloatLiteralError> {
+        if value.is_empty() {
+            return Err(FloatLiteralError::EmptyInput);
+        }
+
+        let bytes = value.as_bytes();
+        let len = bytes.len();
+        let mut index = 0;
+
+        // Optional leading minus sign.
+        if bytes[index] == b'-' {
+            index += 1;
+        }
+
+        // Integer part: `0` or a non-zero digit followed by any digits.
+        if index >= len || !bytes[index].is_ascii_digit() {
+            return Err(FloatLiteralError::InvalidSyntax);
+        }
+        if bytes[index] == b'0' {
+            index += 1;
+        } else {
+            while index < len && bytes[index].is_ascii_digit() {
+                index += 1;
+            }
+        }
+
+        // Optional fractional part. A decimal point requires at least one digit.
+        let mut has_decimal = false;
+        if index < len && bytes[index] == b'.' {
+            has_decimal = true;
+            index += 1;
+            let fraction_start = index;
+            while index < len && bytes[index].is_ascii_digit() {
+                index += 1;
+            }
+            if index == fraction_start {
+                return Err(FloatLiteralError::InvalidSyntax);
+            }
+        }
+
+        // Optional exponent. An exponent marker requires at least one digit.
+        let mut has_exponent = false;
+        if index < len && (bytes[index] == b'e' || bytes[index] == b'E') {
+            has_exponent = true;
+            index += 1;
+            if index < len && (bytes[index] == b'+' || bytes[index] == b'-') {
+                index += 1;
+            }
+            let exponent_start = index;
+            while index < len && bytes[index].is_ascii_digit() {
+                index += 1;
+            }
+            if index == exponent_start {
+                return Err(FloatLiteralError::InvalidSyntax);
+            }
+        }
+
+        // Any remaining byte means the input contains invalid syntax.
+        if index != len {
+            return Err(FloatLiteralError::InvalidSyntax);
+        }
+
+        if !has_decimal && !has_exponent {
+            return Err(FloatLiteralError::MissingDecimalOrExponent);
+        }
+
+        Ok(Self {
+            value: value.to_owned(),
+        })
+    }
+
+    /// Returns the exact original floating-point lexeme.
+    pub fn as_str(&self) -> &str {
+        &self.value
+    }
+}
+
+/// A numeric value with a type-specific representation.
+///
+/// Floating-point values preserve their original lexeme; integer values are
+/// stored directly.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub enum NumericValue {
+    /// A signed 64-bit integer.
+    Int(i64),
+    /// An unsigned 64-bit integer.
+    UInt(u64),
+    /// A floating-point value with preserved lexeme.
+    Float(FloatLiteral),
+}
+
+impl NumericValue {
+    /// Creates a signed integer value.
+    pub fn int(value: i64) -> Self {
+        Self::Int(value)
+    }
+
+    /// Creates an unsigned integer value.
+    pub fn uint(value: u64) -> Self {
+        Self::UInt(value)
+    }
+
+    /// Creates a floating-point value with preserved lexeme.
+    pub fn float(value: FloatLiteral) -> Self {
+        Self::Float(value)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{FloatLiteral, FloatLiteralError, NumericValue};
+
+    #[test]
+    fn accepts_valid_float_literals() {
+        let valid = [
+            "0.0", "0.5", "1.5", "10.5", "-0.5", "-1.5", "1e10", "1E10", "1e-10", "1E-10", "1e+10",
+            "1E+10", "-1e10", "-1E10", "1e5", "1E5", "0e5", "0E5", "-0e5", "0.0e0", "123.456",
+            "123e456", "1.0e-5",
+        ];
+
+        for input in valid {
+            assert!(
+                FloatLiteral::parse(input).is_ok(),
+                "expected valid literal: {input}"
+            );
+        }
+    }
+
+    #[test]
+    fn rejects_invalid_float_literals() {
+        let invalid = [
+            // Integer only: no decimal point and no exponent.
+            "0", "1", "123", "-123", // Missing leading digit.
+            ".5", "-.5", // Explicit plus sign is not part of the grammar.
+            "+1.5", "+1e10", // Decimal point without fractional digits.
+            "5.", "10.", "-5.", // Exponent without digits.
+            "1e", "1E", "1e+", "1E-", "1.5e", // Leading zeros.
+            "00.5", "01.5", "-00e5", // Trailing or embedded garbage.
+            "1.5.5", "1e5.5", "1.5e5e5", "1.5 ", " 1.5", "1,5", // Signs or markers alone.
+            "-", ".", "e5",
+        ];
+
+        for input in invalid {
+            assert!(
+                FloatLiteral::parse(input).is_err(),
+                "expected invalid literal: {input}"
+            );
+        }
+    }
+
+    #[test]
+    fn distinguishes_error_categories() {
+        assert_eq!(FloatLiteral::parse(""), Err(FloatLiteralError::EmptyInput));
+        assert_eq!(
+            FloatLiteral::parse("1"),
+            Err(FloatLiteralError::MissingDecimalOrExponent)
+        );
+        assert_eq!(
+            FloatLiteral::parse("+1.0"),
+            Err(FloatLiteralError::InvalidSyntax)
+        );
+        assert_eq!(
+            FloatLiteral::parse("1."),
+            Err(FloatLiteralError::InvalidSyntax)
+        );
+    }
+
+    #[test]
+    fn preserves_exact_lexeme() {
+        let cases = [
+            "1.5",
+            "-1.5",
+            "1E10",
+            "1e-10",
+            "0.0",
+            "123.456e+789",
+            "-0.0E-0",
+        ];
+
+        for input in cases {
+            let literal = FloatLiteral::parse(input).unwrap();
+            assert_eq!(literal.as_str(), input);
+        }
+    }
+
+    #[test]
+    fn numeric_value_preserves_float_lexeme() {
+        let literal = FloatLiteral::parse("1.500").unwrap();
+        let value = NumericValue::float(literal);
+
+        match value {
+            NumericValue::Float(literal) => assert_eq!(literal.as_str(), "1.500"),
+            _ => panic!("expected a float numeric value"),
+        }
+    }
+}
