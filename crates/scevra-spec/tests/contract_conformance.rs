@@ -295,3 +295,244 @@ fn enforces_byte_and_depth_boundaries() {
         assert!(decode(&trailing).is_err());
     }
 }
+
+use scevra_spec::{ReferenceProblem, ReferenceSite, StructuralError};
+
+fn assert_structural_problem(
+    json: &str,
+    expected_site: ReferenceSite,
+    expected_reference: &str,
+    expected_problem: ReferenceProblem,
+) {
+    match decode(json) {
+        Err(ContractDecodeError::Structural(StructuralError::InvalidReference {
+            site,
+            reference,
+            problem,
+        })) => {
+            assert_eq!(site, expected_site);
+
+            assert_eq!(
+                reference,
+                ValueReference::parse(expected_reference).unwrap(),
+            );
+
+            assert_eq!(problem, expected_problem);
+        }
+
+        result => panic!("unexpected structural validation result: {result:?}"),
+    }
+}
+
+#[test]
+fn rejects_duplicate_step_identities_during_decoding() {
+    let json = with_steps(
+        r#"[
+            {
+                "id":"duplicate",
+                "primitive":"example.call@1",
+                "args":{}
+            },
+            {
+                "id":"\u0064uplicate",
+                "check":{
+                    "primitive":"example.check@1",
+                    "args":{}
+                }
+            }
+        ]"#,
+    );
+
+    match decode(&json) {
+        Err(ContractDecodeError::Structural(StructuralError::DuplicateStep {
+            id: duplicate,
+            first_index,
+            duplicate_index,
+        })) => {
+            assert_eq!(duplicate, id("duplicate"));
+            assert_eq!(first_index, 0);
+            assert_eq!(duplicate_index, 1);
+        }
+
+        result => panic!("unexpected result: {result:?}"),
+    }
+}
+
+#[test]
+fn rejects_unknown_inputs_across_access_modes() {
+    for steps in [
+        r#"[{
+            "id":"a",
+            "primitive":"example.call@1",
+            "args":{"value":{"ref":"inputs.missing"}}
+        }]"#,
+        r#"[{
+            "id":"a",
+            "primitive":"example.call@1",
+            "args":{"value":{"inout":"inputs.missing"}}
+        }]"#,
+        r#"[{
+            "id":"a",
+            "check":{
+                "primitive":"example.check@1",
+                "args":{"value":{"ref":"inputs.missing"}}
+            }
+        }]"#,
+    ] {
+        assert_structural_problem(
+            &with_steps(steps),
+            ReferenceSite::StepArgument {
+                step_index: 0,
+                argument: id("value"),
+            },
+            "inputs.missing",
+            ReferenceProblem::UnknownInput,
+        );
+    }
+}
+
+#[test]
+fn rejects_unknown_forward_and_self_step_references() {
+    for (target, expected) in [
+        ("steps.missing.result", ReferenceProblem::UnknownStep),
+        ("steps.first.result", ReferenceProblem::ForwardReference),
+        ("steps.second.result", ReferenceProblem::ForwardReference),
+    ] {
+        let steps = r#"[
+            {
+                "id":"first",
+                "primitive":"example.call@1",
+                "args":{"value":{"ref":"TARGET"}}
+            },
+            {
+                "id":"second",
+                "primitive":"example.call@1",
+                "args":{}
+            }
+        ]"#
+        .replace("TARGET", target);
+
+        assert_structural_problem(
+            &with_steps(&steps),
+            ReferenceSite::StepArgument {
+                step_index: 0,
+                argument: id("value"),
+            },
+            target,
+            expected,
+        );
+    }
+}
+
+#[test]
+fn rejects_references_to_check_results() {
+    let json = with_steps(
+        r#"[
+            {
+                "id":"verify",
+                "check":{
+                    "primitive":"example.check@1",
+                    "args":{}
+                }
+            },
+            {
+                "id":"consume",
+                "primitive":"example.call@1",
+                "args":{
+                    "value":{"ref":"steps.verify.result"}
+                }
+            }
+        ]"#,
+    );
+
+    assert_structural_problem(
+        &json,
+        ReferenceSite::StepArgument {
+            step_index: 1,
+            argument: id("value"),
+        },
+        "steps.verify.result",
+        ReferenceProblem::CheckResult,
+    );
+}
+
+#[test]
+fn rejects_invalid_output_references_during_decoding() {
+    let base = with_steps(
+        r#"[{
+            "id":"verify",
+            "check":{
+                "primitive":"example.check@1",
+                "args":{}
+            }
+        }]"#,
+    );
+
+    for (target, expected) in [
+        ("inputs.missing", ReferenceProblem::UnknownInput),
+        ("steps.missing.result", ReferenceProblem::UnknownStep),
+        ("steps.verify.result", ReferenceProblem::CheckResult),
+    ] {
+        let outputs = r#""outputs":{
+            "result":{"ref":"TARGET"}
+        }"#
+        .replace("TARGET", target);
+
+        let json = base.replace(r#""outputs":{}"#, &outputs);
+
+        assert_structural_problem(&json, ReferenceSite::Output(id("result")), target, expected);
+    }
+}
+
+#[test]
+fn leaves_semantic_resolution_to_the_compiler() {
+    let json = with_steps(
+        r#"[
+            {
+                "id":"produce",
+                "primitive":"unregistered.primitive@99",
+                "args":{}
+            },
+            {
+                "id":"consume",
+                "primitive":"another.unknown@1",
+                "args":{
+                    "value":{
+                        "ref":"steps.produce.unresolved"
+                    }
+                }
+            }
+        ]"#,
+    );
+
+    let contract = decode(&json).unwrap();
+
+    assert!(contract.validate_structure().is_ok());
+    assert_eq!(contract.steps.len(), 2);
+}
+
+#[test]
+fn completes_json_validation_before_structural_validation() {
+    let json = with_steps(
+        r#"[{
+            "id":"consume",
+            "primitive":"example.call@1",
+            "args":{
+                "value":{"ref":"inputs.missing"}
+            }
+        }]"#,
+    );
+
+    let error = decode(&json).unwrap_err();
+
+    assert!(matches!(&error, ContractDecodeError::Structural(_),));
+
+    assert!(std::error::Error::source(&error).is_some());
+
+    let trailing = format!("{json} null");
+
+    assert!(matches!(
+        decode(&trailing),
+        Err(ContractDecodeError::Json(_)),
+    ));
+}

@@ -94,3 +94,16 @@ where
         deserializer.deserialize_map(UniqueMapVisitor::<T>(PhantomData))
     }
 }
+
+/// Decodes a required JSON field using its validated wire type.
+///
+/// Missing fields and incompatible representations are rejected.
+pub(crate) fn decode_required<T, E>(raw: Option<&RawValue>, name: &'static str) -> Result<T, E>
+where
+    T: serde::de::DeserializeOwned,
+    E: serde::de::Error,
+{
+    let raw = raw.ok_or_else(|| E::missing_field(name))?;
+
+    serde_json::from_str(raw.get()).map_err(E::custom)
+}

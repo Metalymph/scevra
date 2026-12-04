@@ -1,3 +1,5 @@
+#![doc = include_str!("api.md")]
+
 //! Scevra specification library.
 
 pub mod identity;
@@ -36,3 +38,14 @@ mod policy_decode;
 
 mod contract_decode;
 pub use contract_decode::{ContractDecodeError, DecodeLimits};
+
+mod validation;
+pub use validation::{ReferenceProblem, ReferenceSite, StructuralError};
+
+mod serialization;
+
+mod contract_encode;
+pub use contract_encode::ContractEncodeError;
+
+mod diagnostics;
+pub use diagnostics::SpecErrorCode;

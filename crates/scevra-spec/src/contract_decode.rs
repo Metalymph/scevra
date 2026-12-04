@@ -8,8 +8,9 @@ use serde_json::value::RawValue;
 
 use crate::contract::Contract;
 use crate::reference::ValueReference;
+use crate::validation::StructuralError;
 use crate::value::Value;
-use crate::wire::{UniqueMap, read_fields};
+use crate::wire::{UniqueMap, decode_required, read_fields};
 
 /// Host-controlled limits applied before contract decoding.
 ///
@@ -47,6 +48,9 @@ pub enum ContractDecodeError {
 
     /// Invalid JSON or an incompatible contract representation.
     Json(serde_json::Error),
+
+    /// A structural contract invariant was violated.
+    Structural(StructuralError),
 }
 
 impl fmt::Display for ContractDecodeError {
@@ -60,6 +64,10 @@ impl fmt::Display for ContractDecodeError {
                 write!(f, "JSON nesting exceeds limit {limit} at byte {offset}")
             }
 
+            Self::Structural(error) => {
+                write!(f, "invalid contract structure: {error}")
+            }
+
             Self::Json(error) => {
                 write!(f, "invalid contract: {error}")
             }
@@ -71,6 +79,7 @@ impl std::error::Error for ContractDecodeError {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
         match self {
             Self::Json(error) => Some(error),
+            Self::Structural(error) => Some(error),
             _ => None,
         }
     }
@@ -137,16 +146,6 @@ fn check_limits(input: &str, limits: DecodeLimits) -> Result<(), ContractDecodeE
     Ok(())
 }
 
-fn required<T, E>(raw: Option<&RawValue>, name: &'static str) -> Result<T, E>
-where
-    T: DeserializeOwned,
-    E: serde::de::Error,
-{
-    let raw = raw.ok_or_else(|| E::missing_field(name))?;
-
-    serde_json::from_str(raw.get()).map_err(E::custom)
-}
-
 fn optional<T, E>(raw: Option<&RawValue>) -> Result<Option<T>, E>
 where
     T: DeserializeOwned,
@@ -191,7 +190,7 @@ impl<'de> Visitor<'de> for OutputVisitor {
     {
         let [reference] = read_fields(map, &["ref"])?;
 
-        let reference = required::<ValueReference, A::Error>(reference, "ref")?;
+        let reference = decode_required::<ValueReference, A::Error>(reference, "ref")?;
 
         Ok(OutputReference(reference))
     }
@@ -242,25 +241,25 @@ impl<'de> Visitor<'de> for ContractVisitor {
             ],
         )?;
 
-        let format = required::<String, A::Error>(format, "format")?;
+        let format = decode_required::<String, A::Error>(format, "format")?;
 
         if format != "scevra" {
             return Err(A::Error::custom("unsupported contract format"));
         }
 
-        let version = required::<_, A::Error>(version, "version")?;
+        let version = decode_required::<_, A::Error>(version, "version")?;
 
-        let id = required::<_, A::Error>(id, "id")?;
+        let id = decode_required::<_, A::Error>(id, "id")?;
 
         let permissions = optional::<_, A::Error>(permissions)?;
 
         let resources = optional::<_, A::Error>(resources)?;
 
-        let inputs = required::<UniqueMap<TypedInput>, A::Error>(inputs, "inputs")?;
+        let inputs = decode_required::<UniqueMap<TypedInput>, A::Error>(inputs, "inputs")?;
 
-        let steps = required::<_, A::Error>(steps, "steps")?;
+        let steps = decode_required::<_, A::Error>(steps, "steps")?;
 
-        let outputs = required::<UniqueMap<OutputReference>, A::Error>(outputs, "outputs")?;
+        let outputs = decode_required::<UniqueMap<OutputReference>, A::Error>(outputs, "outputs")?;
 
         Ok(Contract {
             version,
@@ -292,13 +291,18 @@ impl Contract {
     /// Unknown fields, duplicate keys, invalid value types,
     /// unsupported formats and explicit null are rejected.
     ///
-    /// This operation does not establish structural or semantic
-    /// validity of references, step identities or primitives.
+    /// Successful decoding establishes structural validity,
+    /// including unique step identities and valid reference ordering.
+    ///
+    /// Primitive existence, output identities, signatures, predicate
+    /// purity and access compatibility require semantic compilation.
+    ///
+    /// Programmatic modifications require renewed validation.
     ///
     /// # Errors
     ///
-    /// Returns an error when input limits are exceeded or the
-    /// document does not conform to the supported JSON grammar.
+    /// Returns an error when input limits are exceeded,
+    /// the JSON grammar is violated or structural validation fails.
     pub fn from_json(input: &str, limits: DecodeLimits) -> Result<Self, ContractDecodeError> {
         check_limits(input, limits)?;
 
@@ -307,6 +311,10 @@ impl Contract {
         let contract = decoder.deserialize_map(ContractVisitor)?;
 
         decoder.end()?;
+
+        contract
+            .validate_structure()
+            .map_err(ContractDecodeError::Structural)?;
 
         Ok(contract)
     }

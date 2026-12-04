@@ -3,24 +3,13 @@
 use std::collections::BTreeMap;
 use std::fmt;
 
-use serde::de::{DeserializeOwned, Error as _, MapAccess, Visitor};
+use serde::de::{Error as _, MapAccess, Visitor};
 use serde::{Deserialize, Deserializer};
-use serde_json::value::RawValue;
 
 use crate::argument::{Argument, ReadArgument};
 use crate::contract::{CallStep, CheckStep, Step};
 use crate::identity::{Identifier, PrimitiveId};
-use crate::wire::{UniqueMap, read_fields};
-
-fn decode_required<T, E>(raw: Option<&RawValue>, name: &'static str) -> Result<T, E>
-where
-    T: DeserializeOwned,
-    E: serde::de::Error,
-{
-    let raw = raw.ok_or_else(|| E::missing_field(name))?;
-
-    serde_json::from_str(raw.get()).map_err(E::custom)
-}
+use crate::wire::{UniqueMap, decode_required, read_fields};
 
 /// The nested predicate record of a check step.
 struct CheckBody {
