@@ -4,6 +4,7 @@ use std::collections::BTreeMap;
 
 use crate::argument::{Argument, ReadArgument};
 use crate::identity::{ContractVersion, Identifier, PrimitiveId};
+use crate::policy::{PermissionRequirements, ResourceRequirements};
 use crate::reference::ValueReference;
 use crate::value::Value;
 
@@ -83,7 +84,7 @@ impl Step {
 /// Steps preserve their original declaration order.
 ///
 /// Construction does not imply structural or semantic validity.
-/// Permission and resource declarations are added separately.
+/// Permission and resource requirements do not grant host privileges.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Contract {
     /// Contract specification version.
@@ -91,6 +92,12 @@ pub struct Contract {
 
     /// Contract identity.
     pub id: Identifier,
+
+    /// Optional environmental permission requirements.
+    pub permissions: Option<PermissionRequirements>,
+
+    /// Optional resource requirements.
+    pub resources: Option<ResourceRequirements>,
 
     /// Named initial values.
     pub inputs: BTreeMap<Identifier, Value>,
@@ -128,6 +135,8 @@ mod tests {
         Contract {
             version: ContractVersion::V0,
             id: id("example"),
+            permissions: None,
+            resources: None,
             inputs: BTreeMap::new(),
             steps: Vec::new(),
             outputs: BTreeMap::new(),
@@ -140,6 +149,8 @@ mod tests {
 
         assert_eq!(contract.version, ContractVersion::V0);
         assert_eq!(contract.id.as_str(), "example");
+        assert_eq!(contract.permissions, None);
+        assert_eq!(contract.resources, None);
         assert!(contract.inputs.is_empty());
         assert!(contract.steps.is_empty());
         assert!(contract.outputs.is_empty());

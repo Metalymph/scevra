@@ -20,3 +20,19 @@ pub use numeric::{FloatLiteral, FloatLiteralError, NumericValue};
 pub use reference::{ReferenceError, ValueReference};
 pub use types::{ScalarType, ValueType};
 pub use value::{ArrayValue, ScalarValue, Value};
+
+pub mod policy;
+pub use numeric::NumericDecodeError;
+pub use policy::{PermissionRequirements, ResourceRequirements};
+
+mod value_decode;
+
+mod argument_decode;
+
+mod step_decode;
+mod wire;
+
+mod policy_decode;
+
+mod contract_decode;
+pub use contract_decode::{ContractDecodeError, DecodeLimits};

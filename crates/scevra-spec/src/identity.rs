@@ -19,10 +19,13 @@ use std::convert::TryFrom;
 use std::hash::Hash;
 use std::string::String;
 
+use serde::de::Error as _;
+use serde::{Deserialize, Deserializer};
+
 /// Error returned when creating an invalid identifier.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum IdentifierError {
-    /// Identifier is empty or has invalid length.
+    /// Identifier is empty.
     Empty,
     /// Identifier does not start with a lowercase letter.
     InvalidStart,
@@ -63,30 +66,32 @@ impl Identifier {
     /// lowercase ASCII letter, and `IdentifierError::InvalidCharacter` when any
     /// character lies outside `[a-z0-9_-]`.
     pub fn new(value: impl Into<String>) -> Result<Self, IdentifierError> {
-        let s = value.into();
-
-        if s.is_empty() {
-            return Err(IdentifierError::Empty);
-        }
-
-        let first_byte = s.as_bytes().first().ok_or(IdentifierError::Empty)?;
-        if !is_ascii_lowercase(*first_byte) {
-            return Err(IdentifierError::InvalidStart);
-        }
-
-        for byte in s.as_bytes() {
-            if !is_valid_identifier_byte(*byte) {
-                return Err(IdentifierError::InvalidCharacter);
-            }
-        }
-
-        Ok(Self { value: s })
+        let value = value.into();
+        validate_identifier(&value)?;
+        Ok(Self { value })
     }
 
     /// Returns a reference to the identifier string.
     pub fn as_str(&self) -> &str {
         &self.value
     }
+}
+
+/// Validates an identifier without allocating.
+fn validate_identifier(value: &str) -> Result<(), IdentifierError> {
+    let bytes = value.as_bytes();
+
+    let first = bytes.first().ok_or(IdentifierError::Empty)?;
+
+    if !is_ascii_lowercase(*first) {
+        return Err(IdentifierError::InvalidStart);
+    }
+
+    if !bytes[1..].iter().copied().all(is_valid_identifier_byte) {
+        return Err(IdentifierError::InvalidCharacter);
+    }
+
+    Ok(())
 }
 
 /// Returns `true` if `byte` is a lowercase ASCII letter `[a-z]`.
@@ -217,7 +222,7 @@ impl PrimitiveId {
         }
 
         for segment in name.split('.') {
-            Identifier::new(segment).map_err(|_| PrimitiveIdError::InvalidName)?;
+            validate_identifier(segment).map_err(|_| PrimitiveIdError::InvalidName)?;
         }
 
         if version_text.is_empty() {
@@ -254,6 +259,47 @@ impl PrimitiveId {
     /// Returns the positive version number.
     pub fn version(&self) -> u32 {
         self.version
+    }
+}
+
+impl std::fmt::Display for IdentifierError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.message())
+    }
+}
+
+impl std::error::Error for IdentifierError {}
+
+impl<'de> Deserialize<'de> for Identifier {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: Deserializer<'de>,
+    {
+        let value = String::deserialize(deserializer)?;
+
+        Self::new(value).map_err(D::Error::custom)
+    }
+}
+
+impl<'de> Deserialize<'de> for PrimitiveId {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: Deserializer<'de>,
+    {
+        let value = String::deserialize(deserializer)?;
+
+        Self::parse(&value).map_err(D::Error::custom)
+    }
+}
+
+impl<'de> Deserialize<'de> for ContractVersion {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: Deserializer<'de>,
+    {
+        let version = u32::deserialize(deserializer)?;
+
+        Self::try_from(version).map_err(D::Error::custom)
     }
 }
 
@@ -465,5 +511,111 @@ mod tests {
             PrimitiveId::parse("text.replace@01"),
             Err(PrimitiveIdError::InvalidVersion)
         );
+    }
+}
+
+#[cfg(test)]
+mod serde_tests {
+    use super::*;
+    use serde_json::from_str;
+
+    #[test]
+    fn deserializes_valid_identifiers() {
+        let id = from_str::<Identifier>(r#""source_text""#).unwrap();
+
+        assert_eq!(id.as_str(), "source_text");
+
+        let escaped = from_str::<Identifier>(r#""\u0073ource""#).unwrap();
+
+        assert_eq!(escaped.as_str(), "source");
+    }
+
+    #[test]
+    fn rejects_invalid_json_identifiers() {
+        for input in [
+            r#""""#,
+            r#""Source""#,
+            r#""1source""#,
+            r#""source.text""#,
+            r#""source text""#,
+            r#""source\u002evalue""#,
+            r#""caffè""#,
+            "null",
+            "42",
+            "true",
+            "[]",
+            "{}",
+        ] {
+            assert!(
+                from_str::<Identifier>(input).is_err(),
+                "unexpected valid identifier: {input}"
+            );
+        }
+
+        assert_eq!(IdentifierError::Empty.to_string(), "identifier is empty");
+    }
+
+    #[test]
+    fn deserializes_valid_primitive_identities() {
+        for (input, name, version) in [
+            (r#""text.replace@1""#, "text.replace", 1),
+            (r#""exec@1""#, "exec", 1),
+            (r#""int.eq@4294967295""#, "int.eq", u32::MAX),
+        ] {
+            let primitive = from_str::<PrimitiveId>(input).unwrap();
+
+            assert_eq!(primitive.name(), name);
+            assert_eq!(primitive.version(), version);
+        }
+    }
+
+    #[test]
+    fn rejects_invalid_json_primitive_identities() {
+        for input in [
+            r#""text.replace""#,
+            r#""text.replace@0""#,
+            r#""text.replace@01""#,
+            r#""text.replace@4294967296""#,
+            r#""text.replace@+1""#,
+            r#""text.replace@1@2""#,
+            r#""text..replace@1""#,
+            r#""Text.replace@1""#,
+            "null",
+            "1",
+            "{}",
+            "[]",
+        ] {
+            assert!(
+                from_str::<PrimitiveId>(input).is_err(),
+                "unexpected valid primitive identity: {input}"
+            );
+        }
+    }
+
+    #[test]
+    fn deserializes_only_supported_contract_versions() {
+        assert_eq!(
+            from_str::<ContractVersion>("0").unwrap(),
+            ContractVersion::V0,
+        );
+
+        for input in [
+            "1",
+            "4294967295",
+            "4294967296",
+            "-1",
+            "0.0",
+            "0e0",
+            r#""0""#,
+            "null",
+            "false",
+            "{}",
+            "[]",
+        ] {
+            assert!(
+                from_str::<ContractVersion>(input).is_err(),
+                "unexpected valid contract version: {input}"
+            );
+        }
     }
 }

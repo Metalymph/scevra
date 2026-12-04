@@ -1,0 +1,50 @@
+{
+  "format": "scevra",
+  "version": 0,
+  "id": "array-mutation",
+  "permissions": {},
+  "resources": {
+    "parallelism": false
+  },
+  "inputs": {
+    "numbers": {
+      "type": {
+        "array": "Int",
+        "length": 3
+      },
+      "value": [10, 20, 30]
+    }
+  },
+  "steps": [
+    {
+      "id": "update",
+      "primitive": "array.set@1",
+      "args": {
+        "array": {"inout": "inputs.numbers"},
+        "index": {"literal": 1, "type": "UInt"},
+        "value": {"literal": -99}
+      }
+    },
+    {
+      "id": "read",
+      "primitive": "array.get@1",
+      "args": {
+        "array": {"ref": "inputs.numbers"},
+        "index": {"literal": 1, "type": "UInt"}
+      }
+    },
+    {
+      "id": "verify",
+      "check": {
+        "primitive": "int.eq@1",
+        "args": {
+          "left": {"ref": "steps.read.value"},
+          "right": {"literal": -99}
+        }
+      }
+    }
+  ],
+  "outputs": {
+    "result": {"ref": "inputs.numbers"}
+  }
+}

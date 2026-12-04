@@ -56,6 +56,85 @@ impl ValueType {
     }
 }
 
+use serde::de::{self, MapAccess, Visitor, value::MapAccessDeserializer};
+use serde::{Deserialize, Deserializer};
+use serde_json::value::RawValue;
+
+const SCALAR_NAMES: &[&str] = &["Bool", "String", "Int", "UInt", "Float"];
+
+fn decode_scalar<E: de::Error>(value: &str) -> Result<ScalarType, E> {
+    match value {
+        "Bool" => Ok(ScalarType::Bool),
+        "String" => Ok(ScalarType::String),
+        "Int" => Ok(ScalarType::Int),
+        "UInt" => Ok(ScalarType::UInt),
+        "Float" => Ok(ScalarType::Float),
+        _ => Err(E::unknown_variant(value, SCALAR_NAMES)),
+    }
+}
+
+impl<'de> Deserialize<'de> for ScalarType {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: Deserializer<'de>,
+    {
+        let value = String::deserialize(deserializer)?;
+
+        decode_scalar(&value)
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ArrayTypeWire {
+    array: ScalarType,
+    length: Box<RawValue>,
+}
+
+struct ValueTypeVisitor;
+
+impl<'de> Visitor<'de> for ValueTypeVisitor {
+    type Value = ValueType;
+
+    fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str("a scalar type name or a homogeneous array type")
+    }
+
+    fn visit_str<E>(self, value: &str) -> Result<Self::Value, E>
+    where
+        E: de::Error,
+    {
+        decode_scalar(value).map(ValueType::Scalar)
+    }
+
+    fn visit_map<A>(self, map: A) -> Result<Self::Value, A::Error>
+    where
+        A: MapAccess<'de>,
+    {
+        let wire = ArrayTypeWire::deserialize(MapAccessDeserializer::new(map))?;
+
+        let length = wire
+            .length
+            .get()
+            .parse::<u64>()
+            .map_err(de::Error::custom)?;
+
+        Ok(ValueType::Array {
+            element: wire.array,
+            length,
+        })
+    }
+}
+
+impl<'de> Deserialize<'de> for ValueType {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: Deserializer<'de>,
+    {
+        deserializer.deserialize_any(ValueTypeVisitor)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -160,5 +239,99 @@ mod tests {
         };
 
         assert_ne!(ints, uints);
+    }
+}
+
+#[cfg(test)]
+mod decoding_tests {
+    use super::*;
+    use serde_json::from_str;
+
+    #[test]
+    fn decodes_scalar_type_names() {
+        for (json, expected) in [
+            (r#""Bool""#, ScalarType::Bool),
+            (r#""String""#, ScalarType::String),
+            (r#""Int""#, ScalarType::Int),
+            (r#""UInt""#, ScalarType::UInt),
+            (r#""Float""#, ScalarType::Float),
+        ] {
+            assert_eq!(from_str::<ScalarType>(json).unwrap(), expected,);
+
+            assert_eq!(
+                from_str::<ValueType>(json).unwrap(),
+                ValueType::Scalar(expected),
+            );
+        }
+    }
+
+    #[test]
+    fn rejects_invalid_scalar_types() {
+        for json in [
+            r#""int""#,
+            r#""I64""#,
+            r#""Null""#,
+            r#""Object""#,
+            r#""Array""#,
+            r#"{"Int":null}"#,
+            "null",
+            "true",
+            "42",
+            "[]",
+            "{}",
+        ] {
+            assert!(
+                from_str::<ScalarType>(json).is_err(),
+                "unexpected scalar type: {json}",
+            );
+        }
+    }
+
+    #[test]
+    fn decodes_array_types() {
+        for (json, element, length) in [
+            (r#"{"array":"Int","length":3}"#, ScalarType::Int, 3),
+            (r#"{"length":0,"array":"Float"}"#, ScalarType::Float, 0),
+            (
+                r#"{"array":"UInt","length":18446744073709551615}"#,
+                ScalarType::UInt,
+                u64::MAX,
+            ),
+        ] {
+            assert_eq!(
+                from_str::<ValueType>(json).unwrap(),
+                ValueType::Array { element, length },
+            );
+        }
+    }
+
+    #[test]
+    fn rejects_invalid_array_types() {
+        for json in [
+            "null",
+            "[]",
+            "{}",
+            r#"["Int",3]"#,
+            r#"{"array":"Int"}"#,
+            r#"{"length":3}"#,
+            r#"{"array":"Int","length":null}"#,
+            r#"{"array":null,"length":3}"#,
+            r#"{"array":"Int","length":-1}"#,
+            r#"{"array":"Int","length":-0}"#,
+            r#"{"array":"Int","length":1.0}"#,
+            r#"{"array":"Int","length":1e0}"#,
+            r#"{"array":"Int","length":"3"}"#,
+            r#"{"array":"Int","length":18446744073709551616}"#,
+            r#"{"array":"Int","length":3,"extra":true}"#,
+            r#"{"array":"Int","array":"UInt","length":3}"#,
+            r#"{"array":"Int","length":1,"length":2}"#,
+            r#"{"array":"Int","length":1,"\u006cength":2}"#,
+            r#"{"array":{"array":"Int","length":2},"length":3}"#,
+        ] {
+            assert!(
+                from_str::<ValueType>(json).is_err(),
+                "unexpected array type: {json}",
+            );
+        }
     }
 }

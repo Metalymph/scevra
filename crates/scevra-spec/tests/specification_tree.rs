@@ -29,6 +29,10 @@ fn constructs_typed_contract_through_public_api() {
     let contract = Contract {
         version: ContractVersion::V0,
         id: id("compute"),
+        permissions: Some(scevra_spec::PermissionRequirements {}),
+        resources: Some(scevra_spec::ResourceRequirements {
+            parallelism: Some(false),
+        }),
 
         inputs: BTreeMap::from([(id("number"), integer(21))]),
 
@@ -58,6 +62,11 @@ fn constructs_typed_contract_through_public_api() {
     };
 
     assert_eq!(contract.version.as_u32(), 0);
+    assert_eq!(
+        contract.permissions,
+        Some(scevra_spec::PermissionRequirements {})
+    );
+    assert_eq!(contract.resources.unwrap().parallelism, Some(false));
     assert_eq!(contract.id.as_str(), "compute");
     assert_eq!(contract.inputs.len(), 1);
     assert_eq!(contract.steps.len(), 2);
